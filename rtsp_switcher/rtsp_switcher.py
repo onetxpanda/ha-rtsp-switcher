@@ -734,6 +734,57 @@ def _api_config_get():
     return jsonify(cfg)
 
 
+def _split_rtmp_url(rtmp_url: str) -> tuple[str, str]:
+    s = (rtmp_url or "").strip()
+    if "/" not in s:
+        return s, ""
+    base, key = s.rsplit("/", 1)
+    return base, key
+
+
+@_flask_app.route("/api/export/terrapin")
+def _api_export_terrapin():
+    """Export Terrapin-compatible migration payload (includes secrets; ingress-only)."""
+    cfg = _get_cfg()
+    rtmp_full = cfg.get("rtmp_url", "")
+    rtmp_base, rtmp_key = _split_rtmp_url(rtmp_full)
+    streams = []
+    for s in cfg.get("streams") or []:
+        streams.append({
+            "stream_name": s.get("stream_name", ""),
+            "stream_url": s.get("stream_url", ""),
+            "stream_codec": s.get("stream_codec", "h264"),
+            "rotation": s.get("rotation", 0),
+            "stream_width": s.get("stream_width"),
+            "stream_height": s.get("stream_height"),
+            "stream_framerate": s.get("stream_framerate"),
+        })
+    return jsonify({
+        "rtmp": {
+            "url": rtmp_base,
+            "streamKey": rtmp_key,
+            "rtmp_url": rtmp_full,
+        },
+        "output": {
+            "output_width": cfg.get("output_width"),
+            "output_height": cfg.get("output_height"),
+            "output_framerate": cfg.get("output_framerate"),
+            "video_bitrate_kbps": cfg.get("video_bitrate_kbps"),
+        },
+        "youtube": {
+            "clientId": cfg.get("youtube_client_id", ""),
+            "clientSecret": cfg.get("youtube_client_secret", ""),
+            "refreshToken": cfg.get("youtube_refresh_token", ""),
+            "autoRestart": bool(cfg.get("youtube_auto_restart", False)),
+            "dailyQuota": cfg.get("youtube_daily_quota", _YT_DAILY_QUOTA_DEFAULT),
+        },
+        "homeassistant": {
+            "cameraSelectEntity": cfg.get("ha_entity_id", ""),
+        },
+        "streams": streams,
+    })
+
+
 @_flask_app.route("/api/config", methods=["POST"])
 def _api_config_post():
     new_cfg = request.get_json(force=True)

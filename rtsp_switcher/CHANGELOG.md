@@ -1,3 +1,6 @@
+## 4.6.0
+- Add ingress-only `GET /api/export/terrapin` endpoint to export RTMP destination, output settings, YouTube Live OAuth credentials, Home Assistant camera select entity, and stream definitions for migrating to Terrapin
+
 ## 4.5.0
 - Connects to Home Assistant through the Supervisor instead of a WebSocket URL and long-lived token, so it keeps working when Home Assistant's port or HTTPS settings change. The URL and token settings are only shown, and only used, when the app runs outside Home Assistant
 
